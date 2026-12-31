@@ -20,6 +20,8 @@ Enter the pairing code only in your own WhatsApp app: Linked devices → Link a 
 
 The bot starts in **private** mode (only you). Send `.mode public` to let others use it.
 
+Set `BOT_PREFIX` in `.env` to change the command prefix (default: `.`). On Android (Termux), do not use the Termux-reserved `PREFIX` variable; the bot intentionally uses `BOT_PREFIX`.
+
 On Android (Termux): install a current Node.js 22.18+ release, then run `npm install` (stickers may be unavailable on some devices).
 
 ## Deploy on Render
