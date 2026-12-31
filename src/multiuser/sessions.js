@@ -7,6 +7,7 @@ import { createTenantStore } from '../store.js'
 import { handle, onParticipants } from '../handler.js'
 
 const sessions = new Map()
+const launching = new Map()
 const root = process.env.AUTH_ROOT || '/var/data/whatsapp-auth'
 const settingsRoot = process.env.SETTINGS_ROOT || '/var/data/user-settings'
 const logger = pino({ level: 'silent' })
@@ -31,7 +32,19 @@ function deferred() {
 }
 
 async function launch(uid, phone = null) {
-  if (sessions.has(uid)) { const existing = sessions.get(uid); if (phone) existing.phone = phone; return existing }
+  const active = sessions.get(uid)
+  if (active) { if (phone) active.phone = phone; return active }
+  if (launching.has(uid)) {
+    const pending = await launching.get(uid)
+    if (phone) pending.phone = phone
+    return pending
+  }
+  const pending = createSession(uid, phone)
+  launching.set(uid, pending)
+  try { return await pending } finally { launching.delete(uid) }
+}
+
+async function createSession(uid, phone = null) {
   const folder = path.join(root, safeId(uid))
   const settingsFile = path.join(settingsRoot, safeId(uid) + '.json')
   await fs.mkdir(folder, { recursive: true, mode: 0o700 })
