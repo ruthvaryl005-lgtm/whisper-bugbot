@@ -1,0 +1,130 @@
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import crypto from 'node:crypto'
+import makeWASocket, { useMultiFileAuthState, fetchLatestBaileysVersion, DisconnectReason } from 'baileys'
+import pino from 'pino'
+import { createTenantStore } from '../store.js'
+import { handle, onParticipants } from '../handler.js'
+
+const sessions = new Map()
+const root = process.env.AUTH_ROOT || '/var/data/whatsapp-auth'
+const settingsRoot = process.env.SETTINGS_ROOT || '/var/data/user-settings'
+const logger = pino({ level: 'silent' })
+const safeId = uid => crypto.createHash('sha256').update(uid).digest('hex')
+const masked = value => value ? `${'*'.repeat(Math.max(0, value.length - 4))}${value.slice(-4)}` : null
+let admin
+
+export function configureSessionAdmin(client) { admin = client }
+
+async function saveStatus(uid, patch) {
+  if (!admin) return
+  const { error } = await admin.from('whatsapp_connections').upsert({
+    user_id: uid, ...patch, updated_at: new Date().toISOString()
+  }, { onConflict: 'user_id' })
+  if (error) console.error('Connection metadata update failed:', error.message)
+}
+
+function deferred() {
+  let resolve, reject
+  const promise = new Promise((a, b) => { resolve = a; reject = b })
+  return { promise, resolve, reject }
+}
+
+async function launch(uid, phone = null) {
+  if (sessions.has(uid)) return sessions.get(uid)
+  const folder = path.join(root, safeId(uid))
+  const settingsFile = path.join(settingsRoot, safeId(uid) + '.json')
+  await fs.mkdir(folder, { recursive: true, mode: 0o700 })
+  await fs.mkdir(settingsRoot, { recursive: true, mode: 0o700 })
+  const { state, saveCreds } = await useMultiFileAuthState(folder)
+  const { version } = await fetchLatestBaileysVersion()
+  const pair = deferred()
+  const tenantStore = createTenantStore(settingsFile)
+  const entry = { uid, folder, sock: null, tenantStore, phone, pair, pairIssued: false, reconnectTimer: null, closed: false }
+  sessions.set(uid, entry)
+
+  const sock = makeWASocket({
+    auth: state, version, logger, markOnlineOnConnect: false,
+    syncFullHistory: false, shouldSyncHistoryMessage: () => false
+  })
+  entry.sock = sock
+  sock.ev.on('creds.update', saveCreds)
+
+  sock.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {
+    if (qr && phone && !state.creds.registered && !entry.pairIssued) {
+      entry.pairIssued = true
+      try {
+        const code = await sock.requestPairingCode(phone)
+        pair.resolve(code)
+        await saveStatus(uid, { status: 'pairing', phone_masked: masked(phone), last_error: null })
+      } catch (error) {
+        pair.reject(new Error('WhatsApp could not issue a pairing code. Try again shortly.'))
+        await saveStatus(uid, { status: 'error', last_error: 'Pairing code request failed' })
+      }
+    }
+    if (connection === 'open') {
+      pair.resolve(null)
+      await saveStatus(uid, { status: 'connected', phone_masked: masked(phone), display_name: sock.user?.name || null, last_connected_at: new Date().toISOString(), last_error: null })
+    }
+    if (connection === 'close' && !entry.closed) {
+      const status = lastDisconnect?.error?.output?.statusCode
+      if (status === DisconnectReason.loggedOut) {
+        sessions.delete(uid)
+        await saveStatus(uid, { status: 'logged_out', last_error: 'WhatsApp session logged out. Reconnect from the dashboard.' })
+        return
+      }
+      await saveStatus(uid, { status: 'reconnecting', last_error: null })
+      if (!entry.reconnectTimer) entry.reconnectTimer = setTimeout(async () => {
+        sessions.delete(uid)
+        try { await launch(uid) } catch (error) {
+          await saveStatus(uid, { status: 'error', last_error: 'Reconnect failed' })
+          console.error('Session reconnect failed:', error.message)
+        }
+      }, 4000)
+    }
+  })
+  sock.ev.on('messages.upsert', async ({ messages, type }) => {
+    if (type !== 'notify' || entry.closed) return
+    for (const message of messages) {
+      await handle(sock, message, tenantStore).catch(error => console.error('Tenant message handler failed:', error.message))
+    }
+  })
+  sock.ev.on('group-participants.update', event => {
+    onParticipants(sock, event, tenantStore).catch(error => console.error('Tenant group event failed:', error.message))
+  })
+  return entry
+}
+
+export async function connectUser(uid, phone) {
+  const entry = await launch(uid, phone)
+  if (entry.sock.user) return { status: 'connected' }
+  const code = await Promise.race([
+    entry.pair.promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error('Pairing took too long. Retry Connect.')), 25000))
+  ])
+  return code ? { status: 'pairing', pairingCode: code } : { status: 'connected' }
+}
+
+export async function restoreSessions() {
+  if (!admin) return
+  const { data, error } = await admin.from('whatsapp_connections').select('user_id').in('status', ['connected', 'reconnecting'])
+  if (error) throw error
+  for (const row of data || []) {
+    try { await launch(row.user_id) }
+    catch (error) { console.error('Could not restore a WhatsApp session:', error.message) }
+  }
+}
+
+export async function disconnectUser(uid) {
+  const entry = sessions.get(uid)
+  if (entry) {
+    entry.closed = true
+    if (entry.reconnectTimer) clearTimeout(entry.reconnectTimer)
+    sessions.delete(uid)
+    try { await entry.sock.logout() } catch { try { entry.sock.end(new Error('User disconnected')) } catch {} }
+  }
+  const folder = path.join(root, safeId(uid))
+  await fs.rm(folder, { recursive: true, force: true })
+  await saveStatus(uid, { status: 'disconnected', phone_masked: null, display_name: null, last_error: null })
+  return { status: 'disconnected' }
+}
