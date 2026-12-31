@@ -96,13 +96,29 @@ async function launch(uid, phone = null) {
 }
 
 export async function connectUser(uid, phone) {
-  const entry = await launch(uid, phone)
+  let current = sessions.get(uid)
+  if (current?.sock?.user) return { status: 'connected' }
+  if (current?.pairIssued) {
+    current.closed = true
+    if (current.reconnectTimer) clearTimeout(current.reconnectTimer)
+    try { current.sock.end(new Error('Refreshing pairing request')) } catch {}
+    sessions.delete(uid)
+    await fs.rm(current.folder, { recursive: true, force: true })
+    current = null
+  }
+  const entry = current || await launch(uid, phone)
+  if (current) entry.phone = phone
   if (entry.sock.user) return { status: 'connected' }
-  const code = await Promise.race([
-    entry.pair.promise,
-    new Promise((_, reject) => setTimeout(() => reject(new Error('Pairing took too long. Retry Connect.')), 25000))
-  ])
-  return code ? { status: 'pairing', pairingCode: code } : { status: 'connected' }
+  let timer
+  try {
+    const code = await Promise.race([
+      entry.pair.promise,
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Pairing took too long. Retry Connect.')), 25000) })
+    ])
+    return code ? { status: 'pairing', pairingCode: code } : { status: 'connected' }
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
 }
 
 export async function restoreSessions() {
