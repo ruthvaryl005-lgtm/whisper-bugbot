@@ -64,7 +64,7 @@ async function launch(uid, phone = null) {
     }
     if (connection === 'open') {
       pair.resolve(null)
-      await saveStatus(uid, { status: 'connected', phone_masked: masked(phone), display_name: sock.user?.name || null, last_connected_at: new Date().toISOString(), last_error: null })
+      await saveStatus(uid, { status: 'connected', phone_masked: masked(entry.phone), display_name: sock.user?.name || null, last_connected_at: new Date().toISOString(), last_error: null })
     }
     if (connection === 'close' && !entry.closed) {
       const status = lastDisconnect?.error?.output?.statusCode
