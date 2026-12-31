@@ -34,10 +34,17 @@ app.use(express.static(path.join(__dirname, '../public'), { index: 'index.html',
 
 const attempts = new Map()
 function rateLimit(req, res, next) {
-  const key = req.ip
+  const key = req.user.id
   const now = Date.now(), previous = attempts.get(key) || []
   const recent = previous.filter(t => now - t < 60000)
-  if (recent.length >= 12) return res.status(429).json({ error: 'Too many requests. Wait one minute and try again.' })
+  if (recent.length >= 60) return res.status(429).json({ error: 'Too many requests. Wait one minute and try again.' })
+  recent.push(now); attempts.set(key, recent); next()
+}
+function pairingRateLimit(req, res, next) {
+  const key = 'pair:' + req.user.id
+  const now = Date.now(), previous = attempts.get(key) || []
+  const recent = previous.filter(t => now - t < 60000)
+  if (recent.length >= 3) return res.status(429).json({ error: 'Too many pairing requests. Wait one minute and try again.' })
   recent.push(now); attempts.set(key, recent); next()
 }
 async function requireUser(req, res, next) {
@@ -62,7 +69,7 @@ app.get('/api/whatsapp/status', requireUser, rateLimit, async (req, res) => {
   if (error) return res.status(500).json({ error: 'Could not load connection status.' })
   res.json(data || { status: 'disconnected' })
 })
-app.post('/api/whatsapp/connect', requireUser, rateLimit, async (req, res) => {
+app.post('/api/whatsapp/connect', requireUser, pairingRateLimit, async (req, res) => {
   if (!requireAdmin(res)) return
   const phone = String(req.body?.phone || '').replace(/[^0-9]/g, '')
   if (!/^\d{8,15}$/.test(phone)) return res.status(400).json({ error: 'Enter your own WhatsApp number with country code, digits only.' })
