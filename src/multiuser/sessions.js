@@ -157,3 +157,13 @@ export async function disconnectUser(uid) {
   await saveStatus(uid, { status: 'disconnected', phone_masked: null, display_name: null, last_error: null })
   return { status: 'disconnected' }
 }
+
+export async function shutdownSessions() {
+  const active = [...sessions.values()]
+  for (const entry of active) {
+    entry.closed = true
+    if (entry.reconnectTimer) clearTimeout(entry.reconnectTimer)
+    try { entry.sock.end(new Error('Server is shutting down')) } catch {}
+  }
+  sessions.clear()
+}
