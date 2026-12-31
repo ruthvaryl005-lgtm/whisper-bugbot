@@ -1,0 +1,24 @@
+services:
+  - type: worker
+    name: whisper-bugbot
+    runtime: node
+    plan: 0.5c-512mb
+    region: singapore
+    buildCommand: npm ci
+    startCommand: npm start
+    autoDeployTrigger: commit
+    disk:
+      name: whisper-bugbot-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: 22.18.0
+      - key: AUTH_DIR
+        value: /var/data/auth
+      - key: DATA_FILE
+        value: /var/data/data/settings.json
+      - key: PREFIX
+        value: "."
+      - key: PHONE_NUMBER
+        sync: false
