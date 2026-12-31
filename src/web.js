@@ -3,7 +3,6 @@ if (fs.existsSync('.env')) process.loadEnvFile('.env')
 import express from 'express'
 import helmet from 'helmet'
 import path from 'node:path'
-import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { createClient } from '@supabase/supabase-js'
 import { configureSessionAdmin, connectUser, disconnectUser, restoreSessions } from './multiuser/sessions.js'
