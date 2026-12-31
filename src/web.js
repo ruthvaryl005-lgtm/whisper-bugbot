@@ -1,4 +1,5 @@
-import 'dotenv/config'
+import fs from 'node:fs'
+if (fs.existsSync('.env')) process.loadEnvFile('.env')
 import express from 'express'
 import helmet from 'helmet'
 import path from 'node:path'
