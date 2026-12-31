@@ -5,7 +5,7 @@ import helmet from 'helmet'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createClient } from '@supabase/supabase-js'
-import { configureSessionAdmin, connectUser, disconnectUser, restoreSessions } from './multiuser/sessions.js'
+import { configureSessionAdmin, connectUser, disconnectUser, restoreSessions, shutdownSessions } from './multiuser/sessions.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const app = express()
@@ -95,4 +95,16 @@ app.use((error, _req, res, _next) => {
 })
 
 if (admin) restoreSessions().catch(error => console.error('Session restore failed:', error.message))
-app.listen(port, '0.0.0.0', () => console.log(`Whisper BugBot dashboard listening on port ${port}`))
+const server = app.listen(port, '0.0.0.0', () => console.log(`Whisper BugBot dashboard listening on port ${port}`))
+let shuttingDown = false
+async function shutdown(signal) {
+  if (shuttingDown) return
+  shuttingDown = true
+  console.log(`Received ${signal}; closing tenant sessions.`)
+  await shutdownSessions()
+  server.close(() => process.exit(0))
+  const forceExit = setTimeout(() => process.exit(1), 10000)
+  forceExit.unref()
+}
+process.once('SIGTERM', () => shutdown('SIGTERM'))
+process.once('SIGINT', () => shutdown('SIGINT'))
