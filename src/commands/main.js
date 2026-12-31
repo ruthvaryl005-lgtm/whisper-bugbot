@@ -6,7 +6,7 @@ const ICONS = { main: '👑', group: '🛡️', media: '🖼️', fonts: '✒️
 const uptime = () => { const s = Math.floor(process.uptime()); return `${Math.floor(s / 86400)}d ${Math.floor(s / 3600) % 24}h ${Math.floor(s / 60) % 60}m ${s % 60}s` }
 
 add('main', 'menu', 'show all commands', async ({ reply, sock, chat, msg, prefix }) => {
-  let text = `╭━━━ 👑 *BUGBOT* 👑 ━━━╮\n  _Dangerous Bugbot_ 🤫\n╰━━━━━━━━━━━━━━━╯\n${list.length} commands • prefix ${prefix}\n`
+  let text = `╭━━━ 👑 *BUGBOT* 👑 ━━━╮\n  _Dangerous Bugbot_ 🤫\n  ▸ Detect ▸ Block ▸ Destroy\n╰━━━━━━━━━━━━━━━╯\n${list.length} commands • prefix ${prefix}\n`
   for (const [cat, icon] of Object.entries(ICONS)) {
     text += `\n${icon} *${cat.toUpperCase()}*\n` + list.filter(c => c.category === cat).map(c => `│ ${prefix}${c.name}`).join('\n') + '\n'
   }
