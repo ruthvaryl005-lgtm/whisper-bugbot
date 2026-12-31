@@ -1,41 +1,79 @@
 <p align="center"><img src="assets/banner.jpg" width="360" alt="Whisper BugBot"></p>
 
-# whisper-bugbot 👑🎀
+# Whisper BugBot
 
-**Dangerous Bugbot** — a WhatsApp bot. *Powered by Nappier Girl.*
+A multi-user WhatsApp bot dashboard with account authentication and isolated WhatsApp sessions.
 
-Group protection, stickers, fonts, converters, tools and games. Send `.menu` for the full list.
+## What is included
 
-## Run it (Node 22.18+)
+- Email/password account registration and sign-in with Supabase Auth.
+- A private dashboard for each signed-in user.
+- A separate Baileys session directory and bot settings file per Supabase user ID.
+- Pairing codes are generated only after the signed-in user requests a connection, returned only to that authenticated user, and never written to logs.
+- Per-user connection status, reconnect handling, disconnect, and session cleanup.
+- Supabase Row Level Security on connection metadata. Browser users can read only their own connection row; privileged writes happen server-side.
+- The existing command modules run with per-user settings using AsyncLocalStorage.
+
+## Important WhatsApp notice
+
+This project uses Baileys, an unofficial WhatsApp Web integration. It is not endorsed by WhatsApp. WhatsApp may restrict or ban accounts using unofficial clients. Each person must pair only their own account (or an account they are explicitly authorized to manage) from their own WhatsApp app. Never share pairing codes or session folders.
+
+## Local setup
+
+Requirements: Node.js 22.18 or newer.
 
 ```bash
 git clone https://github.com/ruthvaryl005-lgtm/whisper-bugbot
 cd whisper-bugbot
 npm install
-cp .env.example .env   # put your number in PHONE_NUMBER
+cp .env.example .env
+```
+
+Fill in the three Supabase variables in `.env` from the project's API settings:
+- `SUPABASE_URL`
+- `SUPABASE_ANON_KEY` (the publishable key / legacy anon key)
+- `SUPABASE_SERVICE_ROLE_KEY` (secret; server only, never put this in browser code or GitHub)
+
+Then run:
+
+```bash
 npm start
 ```
 
-Enter the pairing code only in your own WhatsApp app: Linked devices → Link a device → Link with phone number. Never send the pairing code or the `auth/` folder to anyone.
+Open http://localhost:3000. Create an account, verify your email if email confirmation is enabled, and sign in.
 
-The bot starts in **private** mode (only you). Send `.mode public` to let others use it.
+For the older single-device terminal runner only, use `npm run start:single`. Do not run it at the same time as the dashboard using the same WhatsApp auth folder.
 
-Set `BOT_PREFIX` in `.env` to change the command prefix (default: `.`). On Android (Termux), do not use the Termux-reserved `PREFIX` variable; the bot intentionally uses `BOT_PREFIX`.
+## Supabase
 
-On Android (Termux): install a current Node.js 22.18+ release, then run `npm install` (stickers may be unavailable on some devices).
+Project: `WHISPER-BUGBOT`.
 
-## Deploy on Render
+The migration `create_whatsapp_connections` creates the metadata table with RLS enabled. Do not store WhatsApp auth files or pairing codes in this table. The server uses the Supabase service-role secret only to update connection metadata and must keep it private.
 
-1. Open the [Render Blueprint page](https://dashboard.render.com/blueprint/new?repo=https://github.com/ruthvaryl005-lgtm/whisper-bugbot).
-2. Review the proposed Background Worker and its monthly cost before applying it.
-3. During setup, enter `PHONE_NUMBER` privately in Render (country code and digits only). Do not post it in GitHub issues or chat.
-4. The Blueprint mounts a 1 GB persistent disk at `/var/data`; WhatsApp credentials and bot settings are stored there.
-5. After the first deploy, open the worker's Logs and use the pairing code only inside WhatsApp → Linked devices → Link a device → Link with phone number.
+In Supabase Authentication settings:
+- Enable Email provider.
+- Configure the Site URL and redirect URLs for the deployed dashboard domain.
+- Configure email confirmation and SMTP according to your preferred signup policy.
 
-The bot remains in private mode by default. Keep the pairing code and the contents of `auth/` private. Do not create a second running copy with the same WhatsApp session.
+## Render deployment
 
-## Good to know
+The root `render.yaml` defines one Node web service with a persistent disk. One instance is intentional: Baileys session files are stored on that disk and should not be shared by multiple app instances.
 
-- This uses Baileys, an unofficial library. WhatsApp can ban numbers that use it, so consider a spare number.
-- Never share or upload the `auth/` folder; it gives access to your WhatsApp.
-- No anti-delete and no view-once saving, by design.
+Before applying the Blueprint, review Render's current service and disk charges. The web service plan and persistent disk may incur monthly costs. Set the two manual secrets in the Render Environment page:
+- `SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY`
+
+Do not paste the service-role secret into chat, GitHub, or the browser. After deploy, open the service URL and check `/healthz`.
+
+## Security notes
+
+- HTTPS is provided by Render for the deployed dashboard.
+- Supabase Auth JWTs are validated server-side on every API request.
+- Session directories are named using a one-way hash of the Supabase user ID and created with restrictive file permissions.
+- Session credentials stay on the private persistent disk; they are never returned by the API.
+- Disconnect removes the local session directory and requests logout from WhatsApp.
+- Do not add logging for pairing codes, auth state, or message contents.
+
+## Existing bot
+
+The original command set remains in `src/commands`. Each tenant gets its own settings file. The legacy single-session entry point remains available via `npm run start:single`.
