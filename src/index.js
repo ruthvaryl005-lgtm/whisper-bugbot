@@ -8,6 +8,7 @@ import { config } from './config.js'
 import { handle, onParticipants } from './handler.js'
 
 let activeSocket
+let activeSaveCreds
 let reconnectTimer
 let stopping = false
 
@@ -25,6 +26,7 @@ async function start() {
     syncFullHistory: false
   })
   activeSocket = sock
+  activeSaveCreds = saveCreds
 
   sock.ev.on('creds.update', saveCreds)
 
@@ -94,6 +96,7 @@ async function shutdown(signal) {
   if (reconnectTimer) clearTimeout(reconnectTimer)
   console.log(`Received ${signal}; closing WhatsApp connection safely.`)
   try {
+    await activeSaveCreds?.()
     activeSocket?.end(new Error('Process is shutting down'))
   } catch (error) {
     console.error('Socket shutdown warning:', error?.message || error)
