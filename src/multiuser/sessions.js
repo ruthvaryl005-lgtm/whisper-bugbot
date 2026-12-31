@@ -31,7 +31,7 @@ function deferred() {
 }
 
 async function launch(uid, phone = null) {
-  if (sessions.has(uid)) return sessions.get(uid)
+  if (sessions.has(uid)) { const existing = sessions.get(uid); if (phone) existing.phone = phone; return existing }
   const folder = path.join(root, safeId(uid))
   const settingsFile = path.join(settingsRoot, safeId(uid) + '.json')
   await fs.mkdir(folder, { recursive: true, mode: 0o700 })
@@ -51,12 +51,12 @@ async function launch(uid, phone = null) {
   sock.ev.on('creds.update', saveCreds)
 
   sock.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {
-    if (qr && phone && !state.creds.registered && !entry.pairIssued) {
+    if (qr && entry.phone && !state.creds.registered && !entry.pairIssued) {
       entry.pairIssued = true
       try {
-        const code = await sock.requestPairingCode(phone)
+        const code = await sock.requestPairingCode(entry.phone)
         pair.resolve(code)
-        await saveStatus(uid, { status: 'pairing', phone_masked: masked(phone), last_error: null })
+        await saveStatus(uid, { status: 'pairing', phone_masked: masked(entry.phone), last_error: null })
       } catch (error) {
         pair.reject(new Error('WhatsApp could not issue a pairing code. Try again shortly.'))
         await saveStatus(uid, { status: 'error', last_error: 'Pairing code request failed' })
