@@ -1,24 +1,28 @@
 services:
-  - type: worker
+  - type: web
     name: whisper-bugbot
     runtime: node
     plan: 0.5c-512mb
     region: singapore
-    buildCommand: npm ci
+    buildCommand: npm install
     startCommand: npm start
+    healthCheckPath: /healthz
     autoDeployTrigger: commit
+    numInstances: 1
     disk:
-      name: whisper-bugbot-data
+      name: whisper-bugbot-sessions
       mountPath: /var/data
       sizeGB: 1
     envVars:
       - key: NODE_VERSION
         value: 22.18.0
-      - key: AUTH_DIR
-        value: /var/data/auth
-      - key: DATA_FILE
-        value: /var/data/data/settings.json
-      - key: PREFIX
-        value: "."
-      - key: PHONE_NUMBER
+      - key: AUTH_ROOT
+        value: /var/data/whatsapp-auth
+      - key: SETTINGS_ROOT
+        value: /var/data/user-settings
+      - key: SUPABASE_URL
+        value: https://kwnketbzoicdbnfhkcvr.supabase.co
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
