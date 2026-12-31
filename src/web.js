@@ -9,6 +9,7 @@ import { configureSessionAdmin, connectUser, disconnectUser, restoreSessions } f
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const app = express()
+process.umask(0o077)
 const port = Number(process.env.PORT || 3000)
 const supabaseUrl = process.env.SUPABASE_URL
 const anonKey = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY
@@ -77,7 +78,7 @@ app.post('/api/whatsapp/disconnect', requireUser, rateLimit, async (req, res) =>
   try { res.json(await disconnectUser(req.user.id)) }
   catch { res.status(500).json({ error: 'Could not disconnect this WhatsApp session.' }) }
 })
-app.get('*', (req, res, next) => {
+app.get(/.*/, (req, res, next) => {
   if (req.path.startsWith('/api/')) return res.status(404).json({ error: 'Not found.' })
   res.sendFile(path.join(__dirname, '../public/index.html'), error => { if (error) next(error) })
 })
