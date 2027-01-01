@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import { add, list, commands, need } from '../registry.js'
 import { config } from '../config.js'
 
-const ICONS = { main: '👑', group: '🛡️', media: '🖼️', fonts: '✒️', text: '📝', convert: '🔁', tools: '🧰', fun: '🎀', owner: '🔐' }
+const ICONS = { main: '👑', life: '🌱', group: '🛡️', media: '🖼️', fonts: '✒️', text: '📝', convert: '🔁', tools: '🧰', fun: '🎀', owner: '🔐' }
 const uptime = () => { const s = Math.floor(process.uptime()); return `${Math.floor(s / 86400)}d ${Math.floor(s / 3600) % 24}h ${Math.floor(s / 60) % 60}m ${s % 60}s` }
 
 add('main', 'menu', 'show all commands', async ({ reply, sock, chat, msg, prefix }) => {
