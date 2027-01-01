@@ -10,7 +10,7 @@ add('owner', 'setprefix', 'change prefix', ({ args, reply }) => {
 add('owner', 'block', 'block a contact', async ({ sock, target, reply }) => { await sock.updateBlockStatus(need(target(), 'reply or @mention'), 'block'); await reply('✅ Blocked') }, owner)
 add('owner', 'unblock', 'unblock a contact', async ({ sock, target, reply }) => { await sock.updateBlockStatus(need(target(), 'reply or @mention'), 'unblock'); await reply('✅ Unblocked') }, owner)
 
-add('owner', 'archive', 'on|off|status|search <word>|clear confirm', async ({ args, reply, tenantArchive }) => {
+add('owner', 'archive', 'on|off|status|search <word>|media on|off|list|get <n>|clear confirm', async ({ args, reply, sock, chat, msg, tenantArchive }) => {
   if (!tenantArchive) return reply('Archive is unavailable in this session.')
   const action = (args[0] || 'status').toLowerCase()
   if (action === 'on') {
@@ -19,21 +19,61 @@ add('owner', 'archive', 'on|off|status|search <word>|clear confirm', async ({ ar
   }
   if (action === 'off') {
     tenantArchive.setEnabled(false)
-    return reply('✅ Archive disabled. Existing archived entries are retained until you clear them.')
+    return reply('✅ Text archive disabled. Existing entries are retained until you clear them.')
   }
   if (action === 'status') {
     const state = tenantArchive.status()
-    return reply('Archive: ' + (state.enabled ? 'ON' : 'OFF') + '\nSaved entries: ' + state.count + '\nOnly eligible new direct text messages are archived.')
+    return reply(
+      'Text archive: ' + (state.enabled ? 'ON' : 'OFF') +
+      '\nSaved text entries: ' + state.count +
+      '\nMedia archive: ' + (state.mediaEnabled ? 'ON' : 'OFF') +
+      '\nSaved media files: ' + state.mediaCount +
+      '\nMedia storage: ' + (state.mediaBytes / (1024 * 1024)).toFixed(1) + ' MB'
+    )
   }
   if (action === 'search') {
     const results = tenantArchive.search(args.slice(1).join(' '))
     if (!results.length) return reply('No matching archived messages.')
     return reply(results.map((entry, index) => (index + 1) + '. ' + new Date(entry.timestamp * 1000).toLocaleString() + '\n' + entry.sender + '\n' + entry.text + (entry.revoked ? '\n[Message later revoked]' : '')).join('\n\n'))
   }
-  if (action === 'clear') {
-    if (args[1] !== 'confirm') return reply('This permanently clears your local archive. Run .archive clear confirm to continue.')
-    tenantArchive.clear()
-    return reply('✅ Archive cleared.')
+  if (action === 'media') {
+    const sub = (args[1] || 'status').toLowerCase()
+    if (sub === 'on') {
+      tenantArchive.setMediaEnabled(true)
+      return reply('✅ Media archive enabled. Only supported direct-message attachments up to 5 MB each are saved. View-once and disappearing messages are excluded; total storage is capped at 50 MB.')
+    }
+    if (sub === 'off') {
+      tenantArchive.setMediaEnabled(false)
+      return reply('✅ Media archive disabled. Existing archived files are retained until you clear the archive.')
+    }
+    if (sub === 'list') {
+      const items = tenantArchive.listMedia()
+      if (!items.length) return reply('No archived media files.')
+      return reply(items.map((item, index) =>
+        (index + 1) + '. ' + item.type + ' · ' + item.mimetype + ' · ' +
+        (item.size / 1024).toFixed(0) + ' KB · ' +
+        new Date(item.timestamp * 1000).toLocaleString() +
+        (item.revoked ? ' · later revoked' : '')
+      ).join('\n'))
+    }
+    if (sub === 'get') {
+      const number = Number(args[2])
+      if (!Number.isInteger(number) || number < 1 || number > 8) return reply('Usage: .archive media get <1-8> (1 is the newest file)')
+      const item = tenantArchive.getMedia(number - 1)
+      if (!item) return reply('That archived media file is unavailable.')
+      await sock.sendMessage(chat, {
+        document: item.buffer,
+        mimetype: item.mimetype,
+        fileName: 'whisper-archive-' + item.filename
+      }, { quoted: msg })
+      return
+    }
+    return reply('Media archive: ' + (tenantArchive.status().mediaEnabled ? 'ON' : 'OFF') + '\nUse .archive media on|off|list|get <1-8>')
   }
-  return reply('Usage: .archive on|off|status|search <word>|clear confirm')
+  if (action === 'clear') {
+    if (args[1] !== 'confirm') return reply('This permanently clears your text and media archive. Run .archive clear confirm to continue.')
+    tenantArchive.clear()
+    return reply('✅ Text and media archive cleared.')
+  }
+  return reply('Usage: .archive on|off|status|search <word>|media on|off|list|get <n>|clear confirm')
 }, owner)
