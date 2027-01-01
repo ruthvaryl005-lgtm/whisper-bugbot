@@ -1,0 +1,56 @@
+import { add } from '../registry.js'
+
+const items = [
+  ['refai', 'Artificial intelligence is a broad field focused on systems that perform tasks such as perception, reasoning, prediction, and language processing.'],
+  ['refllm', 'A large language model learns statistical patterns from text and other data to generate or transform sequences. It can still produce incorrect information.'],
+  ['reftoken', 'A token is a unit of text processed by a language model. Tokens may represent whole words, word pieces, punctuation, or other symbols.'],
+  ['refcontext', 'A context window is the amount of input and conversation a model can consider at one time.'],
+  ['refembedding', 'An embedding represents data as a vector of numbers so that semantic relationships can be compared mathematically.'],
+  ['refvector', 'A vector is an ordered collection of values. In machine learning, vectors often represent features or learned meanings.'],
+  ['refretrieval', 'Retrieval finds relevant information from a collection, often before a model generates an answer based on that information.'],
+  ['refgrounding', 'Grounding connects an answer to supplied evidence or data. Check that each important claim is actually supported by its source.'],
+  ['refevaluation', 'Model evaluation measures performance against defined tasks and criteria. Use representative test data and inspect failure cases.'],
+  ['refbias', 'Bias can enter through data, measurement, design, or deployment. Evaluate who may be affected and where performance differs.'],
+  ['refdataset', 'A dataset is an organised collection of observations. Document its source, scope, permissions, limitations, and cleaning steps.'],
+  ['reffeature', 'A feature is an input variable used by a model. Features should be relevant, well-defined, and available at the time of prediction.'],
+  ['reftraining', 'Training adjusts a model using examples and an optimisation process. Training performance alone does not prove real-world usefulness.'],
+  ['refinference', 'Inference is the process of using a trained model to produce a prediction or response for new input.'],
+  ['refoverfit', 'Overfitting happens when a model learns training details that do not generalise well to new examples.'],
+  ['refunderfit', 'Underfitting occurs when a model is too limited or insufficiently trained to capture important patterns.'],
+  ['refvalidation', 'A validation set helps compare model choices during development. Keep a separate test set for a final, less biased evaluation.'],
+  ['reftestset', 'A test set estimates performance on unseen data. Do not repeatedly tune a model against the same test set.'],
+  ['refprecision', 'Precision is the proportion of predicted positive cases that are actually positive. It matters when false alarms are costly.'],
+  ['refrecall', 'Recall is the proportion of actual positive cases that a system correctly identifies. It matters when missed cases are costly.'],
+  ['refaccuracy', 'Accuracy is the proportion of predictions that are correct. It can be misleading when classes are highly imbalanced.'],
+  ['reff1', 'The F1 score is the harmonic mean of precision and recall. It is one summary measure and should be considered with class balance and context.'],
+  ['refregression', 'Regression predicts a numerical value, such as a temperature or house price, from input features.'],
+  ['refclassification', 'Classification assigns an input to one of a set of categories, such as spam or not spam.'],
+  ['refclustering', 'Clustering groups data points by similarity without requiring pre-labelled categories.'],
+  ['refprompt', 'A useful prompt defines the task, context, constraints, and expected output. Add examples when they clarify the desired result.'],
+  ['refsystemprompt', 'A system instruction establishes high-level behaviour and constraints for an AI assistant. It should be clear, consistent, and tested.'],
+  ['reftemperature', 'In text generation, temperature adjusts randomness in token selection. Higher values usually produce more varied outputs, not more factual ones.'],
+  ['refhallucination', 'A hallucination is generated content that is unsupported or incorrect. Verify factual claims with reliable sources, especially for important decisions.'],
+  ['refcitation', 'A citation identifies where information came from. Check that the cited source supports the exact claim being made.'],
+  ['refsourcecheck', 'Source checking asks who created a source, what evidence it provides, when it was updated, and whether independent sources agree.'],
+  ['refopensource', 'Open-source software makes source code available under a licence that defines how it may be used, modified, and redistributed.'],
+  ['reflicense', 'A software licence sets legal permissions and conditions. Read the actual licence before copying or redistributing code.'],
+  ['refversioning', 'Versioning labels releases so users and developers can identify changes and compatibility. Follow the project’s versioning policy consistently.'],
+  ['refbranching', 'A Git branch is an independent line of development. Use descriptive branch names and merge tested changes deliberately.'],
+  ['refpullrequest', 'A pull request proposes changes for review before they are merged. Explain the purpose, tests, risks, and screenshots when relevant.'],
+  ['refissue', 'A useful issue report includes expected behaviour, actual behaviour, reproduction steps, environment details, and relevant logs without secrets.'],
+  ['refcodereview', 'Code review checks correctness, clarity, security, tests, and maintainability. Focus comments on the change rather than the author.'],
+  ['refdeployment', 'Deployment makes an application available in a target environment. Verify configuration, health checks, logs, and rollback options.'],
+  ['refenvironment', 'Development, testing, and production environments should be separated so experiments do not accidentally affect real users.'],
+  ['refsecret', 'A secret is sensitive configuration such as an API key. Store it in a secret manager or protected environment variable, never in source control.'],
+  ['refauth', 'Authentication verifies who a user is. Use established libraries and secure recovery flows rather than inventing your own cryptography.'],
+  ['refsession', 'A session tracks an authenticated interaction. Protect session identifiers, expire them appropriately, and invalidate them on logout.'],
+  ['refcookie', 'Cookies store small pieces of browser data. Sensitive session cookies should use Secure, HttpOnly, and appropriate SameSite settings.'],
+  ['refcors', 'CORS is a browser mechanism controlling which origins may read cross-origin responses. Allow only the origins and methods your app needs.'],
+  ['refcsrf', 'Cross-site request forgery tricks a browser into sending an unwanted authenticated request. Use framework protections and appropriate anti-CSRF controls.'],
+  ['refxss', 'Cross-site scripting occurs when untrusted content is treated as executable page content. Escape output and avoid unsafe HTML insertion.']
+]
+
+for (const [name, description] of items) {
+  add('reference', name, 'AI and software reference: ' + name, ({ reply }) => reply(description))
+}
+add('referencemenu', 'referencemenu', 'list AI and software reference commands', ({ reply }) => reply(items.map(([name]) => '.' + name).join(' · ')))
