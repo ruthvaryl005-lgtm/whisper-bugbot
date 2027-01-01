@@ -1,13 +1,13 @@
 {
   "name": "whisper-bugbot",
-  "version": "2.0.0",
-  "description": "Whisper BugBot - multi-user WhatsApp connection dashboard",
+  "version": "2.1.0",
+  "description": "Private single-owner WhatsApp bot dashboard with isolated session storage",
   "type": "module",
   "main": "src/web.js",
   "scripts": {
     "start": "node src/web.js",
     "start:single": "node src/index.js",
-    "test": "node test/run.js && node --test test/multiuser.test.js"
+    "test": "node test/run.js && node --test test/multiuser.test.js && node test/archive.test.js"
   },
   "engines": {
     "node": ">=22.18.0"
