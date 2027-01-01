@@ -146,9 +146,9 @@ export async function connectUser(uid, phone) {
   }
 }
 
-export async function restoreSessions() {
-  if (!admin) return
-  const { data, error } = await admin.from('whatsapp_connections').select('user_id').in('status', ['connected', 'reconnecting'])
+export async function restoreSessions(uid) {
+  if (!admin || !uid) return
+  const { data, error } = await admin.from('whatsapp_connections').select('user_id').eq('user_id', uid).in('status', ['connected', 'reconnecting'])
   if (error) throw error
   for (const row of data || []) {
     try { await launch(row.user_id) }
@@ -166,7 +166,6 @@ export async function disconnectUser(uid) {
   }
   const id = safeId(uid)
   await fs.rm(path.join(root, id), { recursive: true, force: true })
-  await fs.rm(path.join(archiveRoot, id + '.json'), { force: true })
   await saveStatus(uid, { status: 'disconnected', phone_masked: null, display_name: null, last_error: null })
   return { status: 'disconnected' }
 }
