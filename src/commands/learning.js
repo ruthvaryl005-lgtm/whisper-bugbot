@@ -1,6 +1,6 @@
 import { add, pick } from '../registry.js'
 
-const send = (name, desc, value) => add('learning', name, desc, ({ reply }) => reply(value))
+const send = (name, desc, value) => add('learning', name, desc, ctx => ctx.reply(typeof value === 'function' ? value(ctx) : value))
 const choose = items => pick(items)
 
 const lessons = {
