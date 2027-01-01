@@ -14,10 +14,12 @@ const port = Number(process.env.PORT || 3000)
 const supabaseUrl = process.env.SUPABASE_URL
 const anonKey = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+const ownerEmail = (process.env.OWNER_EMAIL || '').trim().toLowerCase()
 const admin = supabaseUrl && serviceKey ? createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null
 const authClient = supabaseUrl && anonKey ? createClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } }) : null
 if (admin) configureSessionAdmin(admin)
 if (!supabaseUrl || !anonKey || !serviceKey) console.warn('Supabase environment is incomplete; set SUPABASE_URL, SUPABASE_ANON_KEY, and SUPABASE_SERVICE_ROLE_KEY.')
+if (!ownerEmail) console.warn('OWNER_EMAIL is not configured. Dashboard API access is locked until it is set.')
 
 app.disable('x-powered-by')
 app.use(helmet({ contentSecurityPolicy: { directives: {
@@ -50,10 +52,14 @@ function pairingRateLimit(req, res, next) {
 async function requireUser(req, res, next) {
   try {
     if (!authClient) return res.status(503).json({ error: 'Authentication is not configured yet.' })
-    const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '')
+    if (!ownerEmail) return res.status(503).json({ error: 'Owner access is locked. Configure OWNER_EMAIL in the server environment.' })
+    const token = (req.headers.authorization || '').replace(/^Bearer\\s+/i, '')
     if (!token) return res.status(401).json({ error: 'Sign in required.' })
     const { data, error } = await authClient.auth.getUser(token)
     if (error || !data.user) return res.status(401).json({ error: 'Your session expired. Sign in again.' })
+    if ((data.user.email || '').trim().toLowerCase() !== ownerEmail) {
+      return res.status(403).json({ error: 'This Whisper BugBot instance is currently private to its owner.' })
+    }
     req.user = data.user
     next()
   } catch { res.status(401).json({ error: 'Authentication failed.' }) }
@@ -72,7 +78,7 @@ app.get('/api/whatsapp/status', requireUser, rateLimit, async (req, res) => {
 app.post('/api/whatsapp/connect', requireUser, pairingRateLimit, async (req, res) => {
   if (!requireAdmin(res)) return
   const phone = String(req.body?.phone || '').replace(/[^0-9]/g, '')
-  if (!/^\d{8,15}$/.test(phone)) return res.status(400).json({ error: 'Enter your own WhatsApp number with country code, digits only.' })
+  if (!/^\\d{8,15}$/.test(phone)) return res.status(400).json({ error: 'Enter your own WhatsApp number with country code, digits only.' })
   try {
     const result = await connectUser(req.user.id, phone)
     res.json(result)
