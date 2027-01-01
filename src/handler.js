@@ -11,8 +11,8 @@ import './commands/owner.js'
 
 const sent = new Set()
 const cooldowns = new Map()
-const LINK = /(https?:\\/\\/|www\\.|chat\\.whatsapp\\.com\\/|wa\\.me\\/)\\S+/i
-const bare = j => j?.replace(/:\\d+(?=@)/, '')
+const LINK = /(https?:\/\/|www\.|chat\.whatsapp\.com\/|wa\.me\/)\S+/i
+const bare = j => j?.replace(/:\d+(?=@)/, '')
 const content = m => m?.ephemeralMessage?.message || m
 const textOf = m => m?.conversation || m?.extendedTextMessage?.text || m?.imageMessage?.caption || m?.videoMessage?.caption || ''
 const same = (p, ids) => [p.id, p.lid, p.phoneNumber, p.jid].some(x => x && ids.includes(bare(x)))
@@ -43,7 +43,7 @@ export async function handle(rawSock, msg, tenantStore, tenantArchive) {
       if (!isAdmin && botIsAdmin) return void await sock.sendMessage(chat, { delete: msg.key })
     }
     if (!body.startsWith(prefix)) return
-    const [word = '', ...args] = body.slice(prefix.length).trim().split(/\\s+/)
+    const [word = '', ...args] = body.slice(prefix.length).trim().split(/\s+/)
     const cmd = commands.get(word.toLowerCase())
     if (!cmd) return
     if (store.db.mode === 'private' && !fromMe) return
@@ -53,8 +53,7 @@ export async function handle(rawSock, msg, tenantStore, tenantArchive) {
     if (cmd.admin && !isAdmin && !fromMe) return void await reply('🛡️ Group admins only.')
     if (cmd.botAdmin && !botIsAdmin) return void await reply('Make me a group admin first.')
     if (!fromMe) {
-      const key = sender + (cmd.cooldown ? cmd.name + chat : '')
-      const wait = (cmd.cooldown || 2) * 1000
+      const key = sender + (cmd.cooldown ? cmd.name + chat : ''), wait = (cmd.cooldown || 2) * 1000
       if (Date.now() - (cooldowns.get(key) || 0) < wait) return
       cooldowns.set(key, Date.now())
     }
