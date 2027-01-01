@@ -36,7 +36,7 @@ img { max-width: 100%; height: auto; }`,
   jsconst: `const projectName = 'Whisper BugBot';
 console.log(projectName);`,
   jsfunction: `function greet(name) {
-  return `Hello, ${name}!`;
+  return 'Hello, ' + name + '!';
 }
 console.log(greet('developer'));`,
   jsarray: `const topics = ['Python', 'HTML', 'Networking'];
