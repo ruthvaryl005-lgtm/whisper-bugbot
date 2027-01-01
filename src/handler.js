@@ -11,13 +11,13 @@ import './commands/owner.js'
 
 const sent = new Set()
 const cooldowns = new Map()
-const LINK = /(https?:\/\/|www\.|chat\.whatsapp\.com\/|wa\.me\/)\S+/i
-const bare = j => j?.replace(/:\d+(?=@)/, '')
+const LINK = /(https?:\\/\\/|www\\.|chat\\.whatsapp\\.com\\/|wa\\.me\\/)\\S+/i
+const bare = j => j?.replace(/:\\d+(?=@)/, '')
 const content = m => m?.ephemeralMessage?.message || m
 const textOf = m => m?.conversation || m?.extendedTextMessage?.text || m?.imageMessage?.caption || m?.videoMessage?.caption || ''
 const same = (p, ids) => [p.id, p.lid, p.phoneNumber, p.jid].some(x => x && ids.includes(bare(x)))
 
-export async function handle(rawSock, msg, tenantStore) {
+export async function handle(rawSock, msg, tenantStore, tenantArchive) {
   return runWithStore(tenantStore, async () => {
     if (!msg.message || msg.key.remoteJid === 'status@broadcast' || sent.has(msg.key.id)) return
     const sock = new Proxy(rawSock, { get: (t, k) => k !== 'sendMessage' ? (typeof t[k] === 'function' ? t[k].bind(t) : t[k]) : async (...a) => {
@@ -43,7 +43,7 @@ export async function handle(rawSock, msg, tenantStore) {
       if (!isAdmin && botIsAdmin) return void await sock.sendMessage(chat, { delete: msg.key })
     }
     if (!body.startsWith(prefix)) return
-    const [word = '', ...args] = body.slice(prefix.length).trim().split(/\s+/)
+    const [word = '', ...args] = body.slice(prefix.length).trim().split(/\\s+/)
     const cmd = commands.get(word.toLowerCase())
     if (!cmd) return
     if (store.db.mode === 'private' && !fromMe) return
@@ -53,7 +53,8 @@ export async function handle(rawSock, msg, tenantStore) {
     if (cmd.admin && !isAdmin && !fromMe) return void await reply('🛡️ Group admins only.')
     if (cmd.botAdmin && !botIsAdmin) return void await reply('Make me a group admin first.')
     if (!fromMe) {
-      const key = sender + (cmd.cooldown ? cmd.name + chat : ''), wait = (cmd.cooldown || 2) * 1000
+      const key = sender + (cmd.cooldown ? cmd.name + chat : '')
+      const wait = (cmd.cooldown || 2) * 1000
       if (Date.now() - (cooldowns.get(key) || 0) < wait) return
       cooldowns.set(key, Date.now())
     }
@@ -65,7 +66,7 @@ export async function handle(rawSock, msg, tenantStore) {
     const target = () => info?.mentionedJid?.[0] || info?.participant
     const text = body.slice(prefix.length).trim().slice(word.length).trim()
     try {
-      await cmd.run({ sock, msg, chat, sender, isGroup, args, text, reply, prefix, quoted, quotedText: textOf(quoted?.message), target, meta, botIsAdmin })
+      await cmd.run({ sock, msg, chat, sender, isGroup, args, text, reply, prefix, quoted, quotedText: textOf(quoted?.message), target, meta, botIsAdmin, tenantArchive })
     } catch (e) {
       if (!(e instanceof UserError)) console.error(cmd.name, e)
       await reply(e instanceof UserError ? e.message : '❌ Something went wrong.')
