@@ -90,3 +90,6 @@ export async function onParticipants(sock, event, tenantStore) {
     }
   })
 }
+
+import './commands/writing.js'
+import './commands/networking.js'
