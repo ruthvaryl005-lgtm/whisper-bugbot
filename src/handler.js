@@ -10,6 +10,7 @@ import './commands/fun.js'
 import './commands/owner.js'
 import './commands/life.js'
 import './commands/learning.js'
+import './commands/developer.js'
 
 const sent = new Set()
 const cooldowns = new Map()
