@@ -42,7 +42,7 @@ const topics = {
   segmentation: 'Network segmentation separates systems into zones to limit unnecessary communication and reduce the impact of incidents.',
   zerotrust: 'Zero-trust security avoids assuming that a user or device is trusted just because it is inside a network. Access is verified and limited.',
   patching: 'Patching updates software to fix defects and security issues. Test important updates and apply them promptly.',
-  phishing: 'Phishing uses deceptive messages or sites to trick people. Check domains carefully and verify unusual requests independently.',
+  phishingawareness: 'Phishing uses deceptive messages or sites to trick people. Check domains carefully and verify unusual requests independently.',
   passwordmanager: 'A password manager helps create and store unique passwords. Protect it with a strong master password and multi-factor authentication.',
   incidentresponse: 'Incident response is a planned process for identifying, containing, investigating, and recovering from a security event.',
   leastprivilege: 'Least privilege gives each account or service only the permissions needed for its task.',
