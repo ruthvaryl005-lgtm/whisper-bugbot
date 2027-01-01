@@ -23,12 +23,12 @@ add('owner', 'archive', 'on|off|status|search <word>|clear confirm', async ({ ar
   }
   if (action === 'status') {
     const state = tenantArchive.status()
-    return reply('Archive: ' + (state.enabled ? 'ON' : 'OFF') + '\\nSaved entries: ' + state.count + '\\nOnly eligible new direct text messages are archived.')
+    return reply('Archive: ' + (state.enabled ? 'ON' : 'OFF') + '\nSaved entries: ' + state.count + '\nOnly eligible new direct text messages are archived.')
   }
   if (action === 'search') {
     const results = tenantArchive.search(args.slice(1).join(' '))
     if (!results.length) return reply('No matching archived messages.')
-    return reply(results.map((entry, index) => (index + 1) + '. ' + new Date(entry.timestamp * 1000).toLocaleString() + '\\n' + entry.sender + '\\n' + entry.text + (entry.revoked ? '\\n[Message later revoked]' : '')).join('\\n\\n'))
+    return reply(results.map((entry, index) => (index + 1) + '. ' + new Date(entry.timestamp * 1000).toLocaleString() + '\n' + entry.sender + '\n' + entry.text + (entry.revoked ? '\n[Message later revoked]' : '')).join('\n\n'))
   }
   if (action === 'clear') {
     if (args[1] !== 'confirm') return reply('This permanently clears your local archive. Run .archive clear confirm to continue.')
