@@ -4,7 +4,7 @@ services:
     runtime: node
     plan: 0.5c-512mb
     region: singapore
-    buildCommand: npm install
+    buildCommand: npm ci && npm test
     startCommand: npm start
     healthCheckPath: /healthz
     autoDeployTrigger: commit
@@ -16,6 +16,8 @@ services:
     envVars:
       - key: NODE_VERSION
         value: 22.18.0
+      - key: NODE_ENV
+        value: production
       - key: AUTH_ROOT
         value: /var/data/whatsapp-auth
       - key: SETTINGS_ROOT
