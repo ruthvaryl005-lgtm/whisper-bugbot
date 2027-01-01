@@ -4,12 +4,14 @@ import crypto from 'node:crypto'
 import makeWASocket, { useMultiFileAuthState, fetchLatestBaileysVersion, DisconnectReason } from 'baileys'
 import pino from 'pino'
 import { createTenantStore } from '../store.js'
+import { createArchiveStore } from '../archive.js'
 import { handle, onParticipants } from '../handler.js'
 
 const sessions = new Map()
 const launching = new Map()
 const root = process.env.AUTH_ROOT || '/var/data/whatsapp-auth'
 const settingsRoot = process.env.SETTINGS_ROOT || '/var/data/user-settings'
+const archiveRoot = process.env.ARCHIVE_ROOT || '/var/data/user-archives'
 const logger = pino({ level: 'silent' })
 const safeId = uid => crypto.createHash('sha256').update(uid).digest('hex')
 const masked = value => value ? `${'*'.repeat(Math.max(0, value.length - 4))}${value.slice(-4)}` : null
@@ -45,22 +47,25 @@ async function launch(uid, phone = null) {
 }
 
 async function createSession(uid, phone = null) {
-  const folder = path.join(root, safeId(uid))
-  const settingsFile = path.join(settingsRoot, safeId(uid) + '.json')
+  const id = safeId(uid)
+  const folder = path.join(root, id)
+  const settingsFile = path.join(settingsRoot, id + '.json')
+  const archive = createArchiveStore(path.join(archiveRoot, id + '.json'))
   await fs.mkdir(folder, { recursive: true, mode: 0o700 })
   await fs.mkdir(settingsRoot, { recursive: true, mode: 0o700 })
+  await fs.mkdir(archiveRoot, { recursive: true, mode: 0o700 })
   const { state, saveCreds } = await useMultiFileAuthState(folder)
   const { version } = await fetchLatestBaileysVersion()
   const pair = deferred()
   const tenantStore = createTenantStore(settingsFile)
-  const entry = { uid, folder, sock: null, tenantStore, phone, pair, pairIssued: false, reconnectTimer: null, closed: false }
-  sessions.set(uid, entry)
+  const entry = { uid, folder, sock: null, tenantStore, archive, phone, pair, pairIssued: false, reconnectTimer: null, closed: false }
 
   const sock = makeWASocket({
     auth: state, version, logger, markOnlineOnConnect: false,
     syncFullHistory: false, shouldSyncHistoryMessage: () => false
   })
   entry.sock = sock
+  sessions.set(uid, entry)
   sock.ev.on('creds.update', saveCreds)
 
   sock.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {
@@ -88,6 +93,8 @@ async function createSession(uid, phone = null) {
       }
       await saveStatus(uid, { status: 'reconnecting', last_error: null })
       if (!entry.reconnectTimer) entry.reconnectTimer = setTimeout(async () => {
+        entry.reconnectTimer = null
+        if (entry.closed) return
         sessions.delete(uid)
         try { await launch(uid) } catch (error) {
           await saveStatus(uid, { status: 'error', last_error: 'Reconnect failed' })
@@ -99,8 +106,13 @@ async function createSession(uid, phone = null) {
   sock.ev.on('messages.upsert', async ({ messages, type }) => {
     if (type !== 'notify' || entry.closed) return
     for (const message of messages) {
-      await handle(sock, message, tenantStore).catch(error => console.error('Tenant message handler failed:', error.message))
+      try { archive.archive(message) }
+      catch (error) { console.error('[ARCHIVE] Could not store message:', error?.message || error) }
+      await handle(sock, message, tenantStore, archive).catch(error => console.error('Tenant message handler failed:', error.message))
     }
+  })
+  sock.ev.on('messages.update', updates => {
+    archive.handleUpdates(sock, updates).catch(error => console.error('[ARCHIVE] Update handler failed:', error?.message || error))
   })
   sock.ev.on('group-participants.update', event => {
     onParticipants(sock, event, tenantStore).catch(error => console.error('Tenant group event failed:', error.message))
@@ -152,8 +164,9 @@ export async function disconnectUser(uid) {
     sessions.delete(uid)
     try { await entry.sock.logout() } catch { try { entry.sock.end(new Error('User disconnected')) } catch {} }
   }
-  const folder = path.join(root, safeId(uid))
-  await fs.rm(folder, { recursive: true, force: true })
+  const id = safeId(uid)
+  await fs.rm(path.join(root, id), { recursive: true, force: true })
+  await fs.rm(path.join(archiveRoot, id + '.json'), { force: true })
   await saveStatus(uid, { status: 'disconnected', phone_masked: null, display_name: null, last_error: null })
   return { status: 'disconnected' }
 }
