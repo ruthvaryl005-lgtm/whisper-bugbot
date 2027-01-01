@@ -4,6 +4,7 @@ import path from 'node:path'
 process.env.DATA_FILE = path.join(os.tmpdir(), `bugbot-test-${Date.now()}.json`)
 const { handle } = await import('../src/handler.js')
 const { list } = await import('../src/registry.js')
+assert.equal(list.length, 500, 'Keep the requested command library at exactly 500 commands')
 
 let out = [], n = 0
 const group = { subject: 'T', participants: [{ id: '111@s.whatsapp.net', admin: 'admin' }, { id: '222@s.whatsapp.net' }] }
