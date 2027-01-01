@@ -100,7 +100,20 @@ app.use((error, _req, res, _next) => {
   res.status(500).json({ error: 'Unexpected server error.' })
 })
 
-if (admin) restoreSessions().catch(error => console.error('Session restore failed:', error.message))
+async function restoreOwnerSession() {
+  if (!admin || !ownerEmail) return
+  for (let page = 1; page <= 20; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 })
+    if (error) throw error
+    const owner = (data.users || []).find(user => (user.email || '').trim().toLowerCase() === ownerEmail)
+    if (owner) {
+      await restoreSessions(owner.id)
+      return
+    }
+    if (!data.users || data.users.length < 1000) return
+  }
+}
+restoreOwnerSession().catch(error => console.error('Owner session restore failed:', error.message))
 const server = app.listen(port, '0.0.0.0', () => console.log(`Whisper BugBot dashboard listening on port ${port}`))
 let shuttingDown = false
 async function shutdown(signal) {
