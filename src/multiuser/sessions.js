@@ -106,7 +106,7 @@ async function createSession(uid, phone = null) {
   sock.ev.on('messages.upsert', async ({ messages, type }) => {
     if (type !== 'notify' || entry.closed) return
     for (const message of messages) {
-      try { archive.archive(message) }
+      try { archive.archive(message); await archive.archiveMedia(message) }
       catch (error) { console.error('[ARCHIVE] Could not store message:', error?.message || error) }
       await handle(sock, message, tenantStore, archive).catch(error => console.error('Tenant message handler failed:', error.message))
     }
