@@ -8,6 +8,7 @@ import './commands/text.js'
 import './commands/tools.js'
 import './commands/fun.js'
 import './commands/owner.js'
+import './commands/life.js'
 
 const sent = new Set()
 const cooldowns = new Map()
