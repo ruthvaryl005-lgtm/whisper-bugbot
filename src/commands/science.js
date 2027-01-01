@@ -46,7 +46,7 @@ const facts = {
   weather: 'Weather describes short-term atmospheric conditions such as temperature, precipitation, wind, and cloud cover.',
   data: 'Scientific data should be recorded with units, methods, uncertainty, and enough context for another person to interpret it.',
   hypothesis: 'A scientific hypothesis is a testable proposed explanation. A useful one makes predictions that evidence could support or contradict.',
-  variable: 'In an experiment, an independent variable is changed, a dependent variable is measured, and controlled variables are kept consistent.',
+  experimentalvariable: 'In an experiment, an independent variable is changed, a dependent variable is measured, and controlled variables are kept consistent.',
   measurement: 'A measurement combines a numerical value with a unit. Record precision honestly and avoid implying more certainty than the instrument supports.'
 }
 
