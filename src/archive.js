@@ -175,7 +175,7 @@ export function createArchiveStore(file) {
     },
     listMedia() { return db.mediaEntries.slice(-8).reverse() },
     getMedia(index) {
-      const entry = db.mediaEntries[index]
+      const entry = db.mediaEntries.slice(-8).reverse()[index]
       if (!entry) return null
       const mediaPath = path.join(mediaDir, entry.filename)
       if (!fs.existsSync(mediaPath)) return null
