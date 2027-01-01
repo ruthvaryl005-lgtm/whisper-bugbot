@@ -12,13 +12,13 @@ A private, single-owner WhatsApp bot dashboard with a separate WhatsApp session,
 - Isolated WhatsApp credentials and settings on a persistent disk.
 - Reconnect handling with duplicate-launch protection and graceful shutdown.
 - Existing bot commands, group moderation tools, and media conversion commands.
-- Optional private text archive, deletion alerts for previously archived messages, archive search, and clear controls.
+- Optional private text archive and separate opt-in media archive, deletion alerts for previously archived messages, archive search, media listing/retrieval, and clear controls.
 
 ## Archive privacy and limitations
 
 The archive is OFF by default. Enable it from your own WhatsApp chat with `.archive on`. Use `.archive status`, `.archive search <word>`, `.archive off`, and `.archive clear confirm` to manage it.
 
-Only new eligible direct-message text is stored, with a 500-entry limit. Group messages, your own outgoing messages, view-once messages, disappearing/ephemeral messages, and media-only messages are excluded. Deletion alerts can only identify messages that were archived before a supported revoke event arrived. This is not a way to recover messages deleted before the bot received them. Archive data is stored locally on the persistent disk and is removed when you disconnect the account. Do not use this feature to monitor anyone without their knowledge or authorization.
+Only new eligible direct-message text is stored, with a 500-entry limit. Media archiving is a separate opt-in setting and stores only supported image/video/audio/PDF attachments up to 5 MB each, with a 50 MB total cap. Group messages, your own outgoing messages, view-once messages, and disappearing/ephemeral messages are excluded. Media is not automatically enabled. Use `.archive media list` and `.archive media get <n>` to inspect and retrieve saved attachments. Deletion alerts can only identify messages that were archived before a supported revoke event arrived. This is not a way to recover messages deleted before the bot received them. Archive data is stored locally on the persistent disk and is retained when you disconnect; use `.archive clear confirm` to erase it. Do not use this feature to monitor anyone without their knowledge or authorization.
 
 ## WhatsApp notice
 
