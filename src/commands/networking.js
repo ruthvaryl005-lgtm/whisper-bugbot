@@ -1,0 +1,70 @@
+import { add, pick } from '../registry.js'
+
+const topics = {
+  lan: 'A local area network connects devices within a limited area such as a home, school, or office.',
+  wan: 'A wide area network connects networks across larger geographic areas. The internet is the best-known example.',
+  router: 'A router forwards packets between networks using addressing and routing information.',
+  switch: 'A network switch connects devices on a local network and forwards Ethernet frames to the appropriate port.',
+  modem: 'A modem converts signals so a connection can use the service provider’s transmission medium.',
+  accesspoint: 'A wireless access point lets Wi-Fi devices connect to a wired network.',
+  ethernet: 'Ethernet is a family of wired networking technologies commonly used in local area networks.',
+  wifi: 'Wi-Fi is a family of wireless networking standards that let devices communicate over radio.',
+  dhcp: 'DHCP automatically provides network configuration such as IP address, subnet mask, gateway, and DNS server.',
+  gateway: 'A default gateway is the router a device uses to reach destinations outside its local network.',
+  macaddress: 'A MAC address identifies a network interface at the link layer. It is not the same as an IP address.',
+  packet: 'A packet is a formatted unit of data carried by a network protocol.',
+  frame: 'A frame is a link-layer unit that carries data across a local network segment.',
+  port: 'A transport-layer port identifies an application endpoint on a device. Ports are not physical sockets.',
+  routing: 'Routing selects a path for packets to travel between networks.',
+  latency: 'Latency is the time taken for data to travel between endpoints. It is often measured as round-trip time.',
+  bandwidth: 'Bandwidth describes the maximum data-carrying capacity of a connection over a period of time.',
+  throughput: 'Throughput is the actual rate of successful data transfer observed in practice.',
+  packetloss: 'Packet loss occurs when packets fail to reach their destination. It can cause delays, retransmissions, or degraded calls.',
+  jitter: 'Jitter is variation in packet delay. Real-time audio and video are especially sensitive to it.',
+  ipv4: 'IPv4 uses 32-bit addresses, commonly written as four decimal octets.',
+  ipv6: 'IPv6 uses 128-bit addresses and was designed to provide a much larger address space.',
+  localhost: 'The hostname localhost refers to the local device. The IPv4 loopback address is 127.0.0.1.',
+  privateip: 'Private IP address ranges are intended for internal networks and are not directly routed across the public internet.',
+  publicip: 'A public IP address is globally routable, subject to network policies and address allocation.',
+  cidr: 'CIDR notation represents an IP network using an address followed by a prefix length, such as 192.168.1.0/24.',
+  nat: 'Network address translation changes address information as traffic passes through a router, commonly allowing multiple devices to share a public IPv4 address.',
+  proxy: 'A proxy acts as an intermediary for requests. Its privacy and security properties depend on who operates it and how it is configured.',
+  https: 'HTTPS is HTTP protected by TLS, providing confidentiality and integrity in transit and helping authenticate the server.',
+  certificate: 'A TLS certificate binds a public key to an identity and is validated through a chain of trust.',
+  url: 'A URL identifies a resource and can contain a scheme, host, path, query, and fragment.',
+  websocket: 'WebSocket provides a persistent, two-way communication channel between a client and server.',
+  api: 'A network API defines how clients and services exchange requests, responses, and errors.',
+  statuscode: 'HTTP status codes communicate request outcomes: 2xx success, 3xx redirection, 4xx client errors, and 5xx server errors.',
+  cachecontrol: 'HTTP cache-control headers guide whether and how responses may be stored and reused.',
+  loadbalancer: 'A load balancer distributes incoming requests across multiple service instances to improve availability and capacity.',
+  cdn: 'A content delivery network caches content at distributed locations to reduce latency for users.',
+  monitoring: 'Network monitoring observes availability, latency, errors, and traffic patterns so problems can be detected and diagnosed.',
+  segmentation: 'Network segmentation separates systems into zones to limit unnecessary communication and reduce the impact of incidents.',
+  zeroTrust: 'Zero-trust security avoids assuming that a user or device is trusted just because it is inside a network. Access is verified and limited.',
+  patching: 'Patching updates software to fix defects and security issues. Test important updates and apply them promptly.',
+  phishing: 'Phishing uses deceptive messages or sites to trick people. Check domains carefully and verify unusual requests independently.',
+  passwordmanager: 'A password manager helps create and store unique passwords. Protect it with a strong master password and multi-factor authentication.',
+  incidentresponse: 'Incident response is a planned process for identifying, containing, investigating, and recovering from a security event.',
+  leastprivilege: 'Least privilege gives each account or service only the permissions needed for its task.',
+  logging: 'Useful logs record relevant events with timestamps and context while avoiding secrets and unnecessary personal information.',
+  availability: 'Availability measures whether a service is accessible when needed. Redundancy, monitoring, and tested recovery plans help.',
+  integrity: 'Integrity means information remains accurate and protected from unauthorised changes.',
+  confidentiality: 'Confidentiality means information is accessible only to authorised people or systems.',
+  authentication: 'Authentication verifies an identity; authorisation determines what that identity is allowed to do.',
+  authorization: 'Authorisation is the process of deciding which actions an authenticated identity may perform.'
+}
+
+for (const [name, description] of Object.entries(topics)) {
+  add('networking', name, 'networking reference: ' + name, ({ reply }) => reply(description))
+}
+add('networkquiz', 'networkquiz', 'get a networking revision question', ({ reply }) => reply(pick([
+  'What service automatically assigns IP configuration to a device?',
+  'How does a router differ from a switch?',
+  'What does DNS do?',
+  'What is the difference between latency and bandwidth?',
+  'Why does HTTPS use TLS?',
+  'What does the /24 prefix represent in CIDR notation?',
+  'What is the purpose of a default gateway?',
+  'Why is least privilege useful for network security?'
+])))
+add('networkmenu', 'networkmenu', 'list networking reference commands', ({ reply }) => reply(Object.keys(topics).map(name => '.' + name).join(' · ') + ' · .networkquiz'))
