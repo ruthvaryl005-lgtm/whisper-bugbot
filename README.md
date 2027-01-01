@@ -2,21 +2,27 @@
 
 # Whisper BugBot
 
-A multi-user WhatsApp bot dashboard with account authentication and isolated WhatsApp sessions.
+A private, single-owner WhatsApp bot dashboard with a separate WhatsApp session, settings file, and optional local message archive.
 
-## What is included
+## Included
 
-- Email/password account registration and sign-in with Supabase Auth.
-- A private dashboard for each signed-in user.
-- A separate Baileys session directory and bot settings file per Supabase user ID.
-- Pairing codes are generated only after the signed-in user requests a connection, returned only to that authenticated user, and never written to logs.
-- Per-user connection status, reconnect handling, disconnect, and session cleanup.
-- Supabase Row Level Security on connection metadata. Browser users can read only their own connection row; privileged writes happen server-side.
-- The existing command modules run with per-user settings using AsyncLocalStorage.
+- Supabase email/password sign-in.
+- Server-side owner-email allowlist: only the configured `OWNER_EMAIL` can use dashboard APIs or connect a WhatsApp session.
+- A private dashboard to pair, inspect connection status, and disconnect your own WhatsApp account.
+- Isolated WhatsApp credentials and settings on a persistent disk.
+- Reconnect handling with duplicate-launch protection and graceful shutdown.
+- Existing bot commands, group moderation tools, and media conversion commands.
+- Optional private text archive, deletion alerts for previously archived messages, archive search, and clear controls.
 
-## Important WhatsApp notice
+## Archive privacy and limitations
 
-This project uses Baileys, an unofficial WhatsApp Web integration. It is not endorsed by WhatsApp. WhatsApp may restrict or ban accounts using unofficial clients. Each person must pair only their own account (or an account they are explicitly authorized to manage) from their own WhatsApp app. Never share pairing codes or session folders.
+The archive is OFF by default. Enable it from your own WhatsApp chat with `.archive on`. Use `.archive status`, `.archive search <word>`, `.archive off`, and `.archive clear confirm` to manage it.
+
+Only new eligible direct-message text is stored, with a 500-entry limit. Group messages, your own outgoing messages, view-once messages, disappearing/ephemeral messages, and media-only messages are excluded. Deletion alerts can only identify messages that were archived before a supported revoke event arrived. This is not a way to recover messages deleted before the bot received them. Archive data is stored locally on the persistent disk and is removed when you disconnect the account. Do not use this feature to monitor anyone without their knowledge or authorization.
+
+## WhatsApp notice
+
+This project uses Baileys, an unofficial WhatsApp Web integration. It is not endorsed by WhatsApp. WhatsApp may restrict accounts using unofficial clients. Pair only your own account from your own WhatsApp app. Never share pairing codes or session folders.
 
 ## Local setup
 
@@ -29,51 +35,29 @@ npm install
 cp .env.example .env
 ```
 
-Fill in the three Supabase variables in `.env` from the project's API settings:
-- `SUPABASE_URL`
-- `SUPABASE_ANON_KEY` (the publishable key / legacy anon key)
-- `SUPABASE_SERVICE_ROLE_KEY` (secret; server only, never put this in browser code or GitHub)
+Set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `OWNER_EMAIL` in `.env`. The owner email must match the email of the Supabase Auth account you will use. Keep the service-role secret private; never place it in browser code, GitHub, or chat.
 
-Then run:
-
-```bash
-npm start
-```
-
-Open http://localhost:3000. Create an account, verify your email if email confirmation is enabled, and sign in.
-
-For the older single-device terminal runner only, use `npm run start:single`. Do not run it at the same time as the dashboard using the same WhatsApp auth folder.
+Then run `npm start` and open http://localhost:3000.
 
 ## Supabase
 
-Project: `WHISPER-BUGBOT`.
+Apply `supabase/migrations/20261231000000_create_whatsapp_connections.sql`. Enable the Email provider and configure the Site URL and redirect URLs for your dashboard domain. Create your own Auth account and set the same email as `OWNER_EMAIL`.
 
-The migration `create_whatsapp_connections` creates the metadata table with RLS enabled. Do not store WhatsApp auth files or pairing codes in this table. The server uses the Supabase service-role secret only to update connection metadata and must keep it private.
+## Render
 
-In Supabase Authentication settings:
-- Enable Email provider.
-- Configure the Site URL and redirect URLs for the deployed dashboard domain.
-- Configure email confirmation and SMTP according to your preferred signup policy.
+The root `render.yaml` defines one Node web service with a persistent disk. One instance is intentional because WhatsApp session files are stored on that disk. Review Render's current service and disk charges before deploying.
 
-## Render deployment
-
-The root `render.yaml` defines one Node web service with a persistent disk. One instance is intentional: Baileys session files are stored on that disk and should not be shared by multiple app instances.
-
-Before applying the Blueprint, review Render's current service and disk charges. The web service plan and persistent disk may incur monthly costs. Set the two manual secrets in the Render Environment page:
+Set these environment variables in Render:
+- `OWNER_EMAIL`: your own Supabase Auth email address.
 - `SUPABASE_ANON_KEY`
 - `SUPABASE_SERVICE_ROLE_KEY`
 
-Do not paste the service-role secret into chat, GitHub, or the browser. After deploy, open the service URL and check `/healthz`.
+The Supabase URL and storage paths are supplied by the Blueprint. Check `/healthz` after deployment.
 
 ## Security notes
 
-- HTTPS is provided by Render for the deployed dashboard.
-- Supabase Auth JWTs are validated server-side on every API request.
-- Session directories are named using a one-way hash of the Supabase user ID and created with restrictive file permissions.
-- Session credentials stay on the private persistent disk; they are never returned by the API.
-- Disconnect removes the local session directory and requests logout from WhatsApp.
-- Do not add logging for pairing codes, auth state, or message contents.
-
-## Existing bot
-
-The original command set remains in `src/commands`. Each tenant gets its own settings file. The legacy single-session entry point remains available via `npm run start:single`.
+- API access is denied until `OWNER_EMAIL` is configured.
+- Every protected API request validates its Supabase token and matches the account email against the server-side owner allowlist.
+- Supabase RLS limits connection metadata reads to the authenticated user.
+- WhatsApp credentials and archive files remain on the private persistent disk; they are never returned by the API.
+- Do not log pairing codes, auth state, or message contents.

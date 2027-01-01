@@ -20,6 +20,10 @@ services:
         value: /var/data/whatsapp-auth
       - key: SETTINGS_ROOT
         value: /var/data/user-settings
+      - key: ARCHIVE_ROOT
+        value: /var/data/user-archives
+      - key: OWNER_EMAIL
+        sync: false
       - key: SUPABASE_URL
         value: https://kwnketbzoicdbnfhkcvr.supabase.co
       - key: SUPABASE_ANON_KEY

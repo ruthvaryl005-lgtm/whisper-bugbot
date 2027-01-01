@@ -17,7 +17,7 @@ const content = m => m?.ephemeralMessage?.message || m
 const textOf = m => m?.conversation || m?.extendedTextMessage?.text || m?.imageMessage?.caption || m?.videoMessage?.caption || ''
 const same = (p, ids) => [p.id, p.lid, p.phoneNumber, p.jid].some(x => x && ids.includes(bare(x)))
 
-export async function handle(rawSock, msg, tenantStore) {
+export async function handle(rawSock, msg, tenantStore, tenantArchive) {
   return runWithStore(tenantStore, async () => {
     if (!msg.message || msg.key.remoteJid === 'status@broadcast' || sent.has(msg.key.id)) return
     const sock = new Proxy(rawSock, { get: (t, k) => k !== 'sendMessage' ? (typeof t[k] === 'function' ? t[k].bind(t) : t[k]) : async (...a) => {
@@ -65,7 +65,7 @@ export async function handle(rawSock, msg, tenantStore) {
     const target = () => info?.mentionedJid?.[0] || info?.participant
     const text = body.slice(prefix.length).trim().slice(word.length).trim()
     try {
-      await cmd.run({ sock, msg, chat, sender, isGroup, args, text, reply, prefix, quoted, quotedText: textOf(quoted?.message), target, meta, botIsAdmin })
+      await cmd.run({ sock, msg, chat, sender, isGroup, args, text, reply, prefix, quoted, quotedText: textOf(quoted?.message), target, meta, botIsAdmin, tenantArchive })
     } catch (e) {
       if (!(e instanceof UserError)) console.error(cmd.name, e)
       await reply(e instanceof UserError ? e.message : '❌ Something went wrong.')
