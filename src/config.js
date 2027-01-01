@@ -4,7 +4,7 @@ if (fs.existsSync('.env')) process.loadEnvFile('.env')
 
 export const config = {
   name: 'Whisper BugBot',
-  credit: 'Powered by Nappier Girl',
+  credit: 'Private owner build',
   phone: (process.env.PHONE_NUMBER || '').replace(/\D/g, ''),
   // Termux reserves PREFIX for its installation directory; use BOT_PREFIX instead.
   prefix: process.env.BOT_PREFIX || '.',
