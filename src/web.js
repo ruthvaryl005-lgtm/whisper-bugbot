@@ -53,7 +53,7 @@ async function requireUser(req, res, next) {
   try {
     if (!authClient) return res.status(503).json({ error: 'Authentication is not configured yet.' })
     if (!ownerEmail) return res.status(503).json({ error: 'Owner access is locked. Configure OWNER_EMAIL in the server environment.' })
-    const token = (req.headers.authorization || '').replace(/^Bearer\\s+/i, '')
+    const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '')
     if (!token) return res.status(401).json({ error: 'Sign in required.' })
     const { data, error } = await authClient.auth.getUser(token)
     if (error || !data.user) return res.status(401).json({ error: 'Your session expired. Sign in again.' })
@@ -78,7 +78,7 @@ app.get('/api/whatsapp/status', requireUser, rateLimit, async (req, res) => {
 app.post('/api/whatsapp/connect', requireUser, pairingRateLimit, async (req, res) => {
   if (!requireAdmin(res)) return
   const phone = String(req.body?.phone || '').replace(/[^0-9]/g, '')
-  if (!/^\\d{8,15}$/.test(phone)) return res.status(400).json({ error: 'Enter your own WhatsApp number with country code, digits only.' })
+  if (!/^\d{8,15}$/.test(phone)) return res.status(400).json({ error: 'Enter your own WhatsApp number with country code, digits only.' })
   try {
     const result = await connectUser(req.user.id, phone)
     res.json(result)
